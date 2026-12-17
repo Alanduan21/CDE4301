@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Radar Point Cloud Viewer</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08121d;--panel:#101e2b;--panel2:#0b1722;--line:#26394b;--muted:#92a6b9;--text:#e6eef6;--cyan:#61d5e8;--lime:#9de86f;--gold:#ffc75e}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,Segoe UI,Arial,sans-serif}
+    header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;align-items:center;background:#0b1722}h1{font-size:19px;margin:0}h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#c8d7e5;margin:0}.sub{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);padding:6px 10px;border-radius:20px;color:#cbd9e7;font-size:11px;white-space:nowrap}.toolbar{padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}button,.file-button,select{font:inherit;color:var(--text);background:#1a2b3a;border:1px solid #3a5268;border-radius:7px;padding:8px 11px}button,.file-button{cursor:pointer}button:hover,.file-button:hover{background:#263e53}button.primary{background:#145265;border-color:#23768a}button.recording{background:#712b35;border-color:#c74d5e}button:disabled{opacity:.45;cursor:not-allowed}input[type=file]{display:none}.status{margin-left:auto;font-size:12px;color:var(--muted)}.status.live{color:var(--lime)}.status.error{color:#ff8f9b}
+    main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px;max-width:1800px;margin:auto}.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(250px,calc((100vh - 145px)/2));gap:10px}.panel{min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:9px}.view{position:relative;display:flex;flex-direction:column}.viewhead{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border-bottom:1px solid var(--line)}.viewhead small{color:var(--muted);font-size:11px}.view canvas{width:100%;height:100%;min-height:0;display:block;background:#080f17;touch-action:none}.view3d canvas{cursor:grab}.view3d canvas:active{cursor:grabbing}.side{display:grid;align-content:start;gap:10px}.side .panel{padding:12px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.metric{background:var(--panel2);padding:9px;border-radius:7px;color:var(--muted);font-size:11px}.metric b{display:block;color:var(--text);font-size:18px;margin-top:4px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row button{width:auto}.note{font-size:11px;color:var(--muted);margin:9px 0 0}.formrow{display:grid;gap:6px;margin-top:10px}.formrow input,.formrow select{width:100%;min-width:0}.record-meta{font-size:12px;color:var(--muted);margin-top:8px}.points{max-height:220px;overflow:auto;margin-top:8px}table{border-collapse:collapse;width:100%;font:11px ui-monospace,Consolas,monospace}th,td{padding:4px 5px;text-align:right;border-bottom:1px solid #203141}th{position:sticky;top:0;background:#122231;color:#a8bfd1}.empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}
+    @media(max-width:1050px){main{grid-template-columns:1fr}.views{grid-auto-rows:34vh}.side{grid-template-columns:repeat(2,minmax(0,1fr))}.side .wide{grid-column:1/-1}}
+    @media(max-width:650px){header{align-items:flex-start;flex-direction:column}.views{grid-template-columns:1fr;grid-auto-rows:300px}.side{grid-template-columns:1fr}.side .wide{grid-column:auto}.status{margin-left:0;width:100%}}
+  </style>
+</head>
+<body>
+  <header><div><h1>RADAR POINT CLOUD</h1><div class="sub">Live detections and recorded frames · metre coordinates · XY / YZ / XZ / orbitable 3D</div></div><span class="pill" id="sourceBadge">NO SOURCE CONNECTED</span></header>
+  <nav class="toolbar" aria-label="Recording and data controls">
+    <label class="file-button" for="fileInput">Open CSV / JSON</label><input id="fileInput" type="file" accept=".csv,.json,application/json,text/csv">
+    <button id="connectBtn" class="primary">Connect live</button><button id="recordBtn" disabled>● Start recording</button><button id="stopBtn" disabled>Stop</button>
+    <button id="saveJsonBtn" disabled>Save recording JSON</button><button id="saveCsvBtn" disabled>Save points CSV</button>
+    <button id="disconnectBtn" disabled>Disconnect</button><span id="connectionStatus" class="status">Waiting for file or live stream</span>
+  </nav>
+  <main>
+    <section class="views" aria-label="Radar point cloud projections">
+      <article class="panel view"><div class="viewhead"><h2>Top · XY</h2><small>X lateral · Y forward</small></div><canvas id="xy"></canvas></article>
+      <article class="panel view"><div class="viewhead"><h2>Side · YZ</h2><small>Y forward · Z height</small></div><canvas id="yz"></canvas></article>
+      <article class="panel view"><div class="viewhead"><h2>Front · XZ</h2><small>X lateral · Z height</small></div><canvas id="xz"></canvas></article>
+      <article class="panel view view3d"><div class="viewhead"><h2>3D orbit view</h2><small>Drag to rotate · scroll to zoom</small></div><canvas id="cloud3d" aria-label="Draggable 3D radar point cloud"></canvas></article>
+    </section>
+    <aside class="side">
+      <section class="panel"><h2>Current frame</h2><div class="metrics"><div class="metric">FRAME<b id="frameMetric">—</b></div><div class="metric">POINTS<b id="pointMetric">0</b></div><div class="metric">CAPTURED FRAMES<b id="frameCount">0</b></div><div class="metric">SOURCE<b id="sourceMetric">None</b></div></div>
+        <div class="formrow"><label for="frameSelect" class="sub">Browse recorded frames</label><select id="frameSelect" disabled></select></div><div class="record-meta" id="recordMeta">No recording loaded.</div>
+      </section>
+      <section class="panel"><h2>Live stream connection</h2><div class="formrow"><label for="wsUrl" class="sub">WebSocket URL</label><input id="wsUrl" value="ws://127.0.0.1:8765" spellcheck="false"></div><button id="connectBtn2" class="primary" style="width:100%;margin-top:8px">Connect to local decoder</button><p class="note">The decoder should send one JSON object per frame: <code>{"frame_id":123,"timestamp":"2026-...","points":[{"x":0.1,"y":2.4,"z":0.3}]}</code>. Coordinates are metres. This page does not decode radar UDP packets itself.</p></section>
+      <section class="panel wide"><h2>Point table · current frame</h2><div class="points"><table><thead><tr><th>#</th><th>X (m)</th><th>Y (m)</th><th>Z (m)</th></tr></thead><tbody id="pointRows"><tr><td colspan="4" class="empty">Open a recording or connect a decoder.</td></tr></tbody></table></div><p class="note">Recording JSON preserves the complete frame sequence. CSV exports one row per point with frame ID and timestamp, ready to group by frame for DBSCAN.</p></section>
+    </aside>
+  </main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvases = {xy:$('xy'), yz:$('yz'), xz:$('xz'), cloud:$('cloud3d')};
+  const state = {frames:[], current:0, source:'None', socket:null, recording:false, captured:[], yaw:-.72, pitch:.42, zoom:1, drag:null, loadedName:''};
+  const palette=['#ffffff','#a2ed66','#33dfb0','#4cb9ff','#ffd04e','#ff677b','#c79cff'];
+  const cleanPoint = p => ({...p,x:Number(p.x),y:Number(p.y),z:Number(p.z)});
+  function normalizeFrame(input, fallbackId=0){
+    const pts=Array.isArray(input.points)?input.points:[];
+    return {frame_id:input.frame_id??input.frame??fallbackId,timestamp:input.timestamp??input.host_time??new Date().toISOString(),points:pts.map(cleanPoint).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z))};
+  }
+  function setStatus(msg,kind=''){const el=$('connectionStatus');el.textContent=msg;el.className='status '+kind;}
+  function allPoints(){return state.frames.flatMap(f=>f.points)}
+  function frameLabel(f,i){return `${String(i).padStart(4,'0')} · frame ${f.frame_id} · ${f.points.length} pts`}
+  function setFrames(frames,source,name=''){
+    state.frames=frames.map((f,i)=>normalizeFrame(f,i));state.current=Math.max(0,state.frames.length-1);state.source=source;state.loadedName=name;state.captured=[];state.recording=false;updateControls();showFrame();
+  }
+  function updateControls(){
+    const canSave=state.frames.length>0;$('recordBtn').disabled=!state.socket||state.recording;$('recordBtn').classList.toggle('recording',state.recording);$('recordBtn').textContent=state.recording?'● Recording…':'● Start recording';$('stopBtn').disabled=!state.recording;$('saveJsonBtn').disabled=!canSave;$('saveCsvBtn').disabled=!canSave;$('disconnectBtn').disabled=!state.socket;$('frameSelect').disabled=!canSave;
+    $('sourceBadge').textContent=state.socket?'LIVE STREAM':(state.source==='File'?'RECORDING FILE':'NO SOURCE CONNECTED');$('sourceMetric').textContent=state.source;
+    const framesForSelect=state.source==='Live capture'&&state.captured.length?state.captured:state.frames;
+    $('frameSelect').innerHTML=framesForSelect.map((f,i)=>`<option value="${i}">${frameLabel(f,i)}</option>`).join('');$('frameSelect').value=String(Math.min(state.current,Math.max(0,framesForSelect.length-1)));
+    $('frameCount').textContent=String(framesForSelect.length);
+    $('recordMeta').textContent=state.recording?`Recording ${state.captured.length} frames in memory. Stop recording before saving.`:state.loadedName?`Loaded: ${state.loadedName}`:(state.source==='Live capture'?`${state.captured.length} frames captured.`:'No recording loaded.');
+  }
+  function showFrame(){const f=state.frames[state.current];if(!f){drawAll();$('frameMetric').textContent='—';$('pointMetric').textContent='0';$('pointRows').innerHTML='<tr><td colspan="4" class="empty">Open a recording or connect a decoder.</td></tr>';updateControls();return}
+    $('frameMetric').textContent=String(f.frame_id);$('pointMetric').textContent=String(f.points.length);$('pointRows').innerHTML=f.points.slice(0,500).map((p,i)=>`<tr><td>${i}</td><td>${p.x.toFixed(3)}</td><td>${p.y.toFixed(3)}</td><td>${p.z.toFixed(3)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No valid points in this frame.</td></tr>';
+    if(f.points.length>500)$('recordMeta').textContent=`Showing first 500 of ${f.points.length} points in the table.`;
+    updateControls();drawAll();
+  }
+  function bounds(points,axes){let vals=points.flatMap(p=>axes.map(a=>p[a])).filter(Number.isFinite);let lo=vals.length?Math.min(...vals): -5,hi=vals.length?Math.max(...vals):5;if(hi-lo<1){let c=(hi+lo)/2;lo=c-1;hi=c+1}let pad=(hi-lo)*.12;return [lo-pad,hi+pad]}
+  function prepCanvas(canvas){const dpr=Math.min(devicePixelRatio||1,2),r=canvas.getBoundingClientRect();let w=Math.max(1,r.width),h=Math.max(1,r.height);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}let ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h}}
+  function dot(ctx,x,y,color,r=2.7){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+  function drawProjection(canvas,key,ax1,ax2){const {ctx,w,h}=prepCanvas(canvas);ctx.fillStyle='#080f17';ctx.fillRect(0,0,w,h);let pts=state.frames[state.current]?.points||[];let [a0,a1]=bounds(pts,[ax1]),[b0,b1]=bounds(pts,[ax2]);const L=44,R=14,T=15,B=32,pw=w-L-R,ph=h-T-B;ctx.strokeStyle='#1f3343';ctx.lineWidth=1;
+    for(let i=0;i<=5;i++){let x=L+pw*i/5,y=T+ph*i/5;ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.moveTo(L,y);ctx.lineTo(L+pw,y);ctx.stroke();ctx.fillStyle='#7790a4';ctx.font='10px system-ui';ctx.fillText((a0+(a1-a0)*i/5).toFixed(1),x-10,T+ph+15);ctx.fillText((b1-(b1-b0)*i/5).toFixed(1),5,y+3)}
+    ctx.strokeStyle='#60788b';ctx.beginPath();ctx.moveTo(L,T+ph);ctx.lineTo(L+pw,T+ph);ctx.moveTo(L,T);ctx.lineTo(L,T+ph);ctx.stroke();ctx.fillStyle='#c1d1df';ctx.font='11px system-ui';ctx.fillText(ax1.toUpperCase()+' (m)',L+pw/2-15,h-6);ctx.save();ctx.translate(12,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText(ax2.toUpperCase()+' (m)',0,0);ctx.restore();
+    pts.forEach((p,i)=>{let x=L+(p[ax1]-a0)/(a1-a0)*pw,y=T+(a1? (b1-p[ax2])/(b1-b0):.5)*ph;dot(ctx,x,y,p.color||palette[Math.abs(Number(p.cluster_id)||i)%palette.length],3)});
+    if(!pts.length){ctx.fillStyle='#8194a6';ctx.font='12px system-ui';ctx.fillText('Waiting for frame data',L+12,T+22)}
+  }
+  function draw3d(){const {ctx,w,h}=prepCanvas(canvases.cloud);ctx.fillStyle='#080f17';ctx.fillRect(0,0,w,h);const pts=state.frames[state.current]?.points||[];if(!pts.length){ctx.fillStyle='#8194a6';ctx.font='12px system-ui';ctx.fillText('Waiting for frame data',16,24);return}
+    let [xmin,xmax]=bounds(pts,['x']),[ymin,ymax]=bounds(pts,['y']),[zmin,zmax]=bounds(pts,['z']);let cx=(xmin+xmax)/2,cy=(ymin+ymax)/2,cz=(zmin+zmax)/2;let span=Math.max(xmax-xmin,ymax-ymin,zmax-zmin,1);let ca=Math.cos(state.yaw),sa=Math.sin(state.yaw),cp=Math.cos(state.pitch),sp=Math.sin(state.pitch);let projected=pts.map((p,i)=>{let x=p.x-cx,y=p.y-cy,z=p.z-cz;let xx=x*ca-y*sa,yy=x*sa+y*ca;let vy=yy*cp-z*sp,vz=yy*sp+z*cp;return {u:xx,v:vy,d:vz,p,i}}).sort((a,b)=>a.d-b.d);let scale=Math.min(w,h)*.76/span*state.zoom,ox=w/2,oy=h/2;
+    // Ground-plane reference grid and world axes.
+    ctx.strokeStyle='#1b2b38';ctx.lineWidth=1;for(let i=-5;i<=5;i++){let off=i*span/10*scale;ctx.beginPath();ctx.moveTo(ox+off,oy-span*.36*scale);ctx.lineTo(ox+off,oy+span*.36*scale);ctx.moveTo(ox-span*.36*scale,oy+off);ctx.lineTo(ox+span*.36*scale,oy+off);ctx.stroke()}
+    projected.forEach(q=>{let r=Math.max(2,Math.min(5,4.3-q.d/span*1.8));dot(ctx,ox+q.u*scale,oy-q.v*scale,q.p.color||palette[Math.abs(Number(q.p.cluster_id)||q.i)%palette.length],r)});
+    ctx.fillStyle='#a4bacb';ctx.font='11px system-ui';ctx.fillText('X',ox+span*.4*scale,oy+3);ctx.fillText('Y',ox-4,oy-span*.4*scale);ctx.fillText('Z',ox- span*.4*scale,oy+span*.35*scale);ctx.fillStyle='#71869a';ctx.fillText('Drag to orbit · wheel to zoom',12,h-12);
+  }
+  function drawAll(){drawProjection(canvases.xy,'xy','x','y');drawProjection(canvases.yz,'yz','y','z');drawProjection(canvases.xz,'xz','x','z');draw3d()}
+  function rowsToFrames(rows){const groups=new Map();for(const r of rows){let id=r.frame_id??r.frame??0;let key=String(id);if(!groups.has(key))groups.set(key,{frame_id:id,timestamp:r.timestamp??r.host_time??'',points:[]});groups.get(key).points.push(r)}return [...groups.values()].map(f=>normalizeFrame(f))}
+  $('fileInput').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const text=await file.text();let frames;if(file.name.toLowerCase().endsWith('.json')){let parsed=JSON.parse(text);frames=Array.isArray(parsed)?parsed:(parsed.frames||[parsed]);if(frames.length&&Array.isArray(frames[0]))throw Error('Expected frame objects with a points array.')}else{const lines=text.trim().split(/\r?\n/);if(lines.length<2)throw Error('CSV has a header but no point rows.');const headers=lines.shift().split(',').map(s=>s.trim().toLowerCase());const ix=name=>headers.indexOf(name);const xi=ix('x'),yi=ix('y'),zi=ix('z');if(xi<0||yi<0||zi<0)throw Error('CSV needs x,y,z columns.');let rows=lines.map(line=>{let c=line.split(',');return {frame_id:ix('frame_id')>=0?c[ix('frame_id')]:ix('frame')>=0?c[ix('frame')]:0,timestamp:ix('timestamp')>=0?c[ix('timestamp')]:ix('host_time')>=0?c[ix('host_time')]:'',x:c[xi],y:c[yi],z:c[zi]}});frames=rowsToFrames(rows)}if(!frames.length)throw Error('No frames found.');setFrames(frames,'File',file.name);setStatus(`Loaded ${frames.length} frame(s) from ${file.name}`);$('sourceBadge').textContent='RECORDING FILE'}catch(err){setStatus(err.message,'error')}e.target.value=''});
+  function connect(){if(state.socket){state.socket.close();state.socket=null}let socket;try{socket=new WebSocket($('wsUrl').value.trim())}catch(e){setStatus('Invalid WebSocket address','error');return}state.socket=socket;updateControls();setStatus('Connecting…');socket.onopen=()=>{setStatus('Connected · waiting for point frames','live');state.source='Live';$('sourceBadge').textContent='LIVE STREAM';updateControls()};socket.onmessage=e=>{try{let raw=JSON.parse(e.data);let frames=Array.isArray(raw)?raw:[raw];for(const item of frames){const f=normalizeFrame(item,state.frames.length);if(!f.points.length)continue;state.frames.push(f);if(state.frames.length>5000)state.frames.shift();state.current=state.frames.length-1;if(state.recording){state.captured.push(f);if(state.captured.length>100000){state.recording=false;setStatus('Recording stopped at 100,000 frames','error')}}}showFrame();setStatus(`Live · frame ${state.frames[state.current]?.frame_id} · ${state.frames[state.current]?.points.length||0} points`,'live')}catch(err){setStatus('Bad frame JSON: '+err.message,'error')}};socket.onerror=()=>setStatus('Cannot connect · check decoder WebSocket server','error');socket.onclose=()=>{state.socket=null;state.recording=false;updateControls();setStatus('Disconnected')};}
+  function download(name,content,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  function recordingFrames(){return state.captured.length?state.captured:state.frames}
+  function saveJSON(){const frames=recordingFrames();download('radar_recording_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',JSON.stringify({format:'radar-point-cloud-v1',coordinate_units:'m',created_at:new Date().toISOString(),frames},null,2),'application/json')}
+  function saveCSV(){const frames=recordingFrames();const attrs=[...new Set(frames.flatMap(f=>f.points.flatMap(p=>Object.keys(p))))].filter(k=>!['x','y','z','frame_id','timestamp'].includes(k));const cols=['frame_id','timestamp','x','y','z',...attrs];const q=v=>{let s=String(v??'');return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const lines=[cols.join(',')];for(const f of frames)for(const p of f.points)lines.push(cols.map(c=>q(c==='frame_id'?f.frame_id:c==='timestamp'?f.timestamp:p[c])).join(','));download('radar_points_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv',lines.join('\n')+'\n','text/csv')}
+  $('connectBtn').onclick=connect;$('connectBtn2').onclick=connect;$('disconnectBtn').onclick=()=>state.socket?.close();$('recordBtn').onclick=()=>{state.captured=[];state.recording=true;state.source='Live capture';setStatus('Recording frames from live stream','live');updateControls()};$('stopBtn').onclick=()=>{state.recording=false;state.frames=state.captured.slice();state.current=Math.max(0,state.frames.length-1);showFrame();setStatus(`Recording stopped · ${state.frames.length} frames`,'live')};$('saveJsonBtn').onclick=saveJSON;$('saveCsvBtn').onclick=saveCSV;
+  $('frameSelect').onchange=e=>{let source=state.source==='Live capture'&&state.captured.length?state.captured:state.frames;let f=source[Number(e.target.value)];if(f){let ix=state.frames.findIndex(x=>x===f);if(ix<0){state.frames=source;ix=Number(e.target.value)}state.current=ix;showFrame()}};
+  canvases.cloud.addEventListener('pointerdown',e=>{state.drag={x:e.clientX,y:e.clientY};canvases.cloud.setPointerCapture(e.pointerId)});canvases.cloud.addEventListener('pointermove',e=>{if(!state.drag)return;state.yaw+=(e.clientX-state.drag.x)*.009;state.pitch=Math.max(-1.25,Math.min(1.25,state.pitch+(e.clientY-state.drag.y)*.008));state.drag={x:e.clientX,y:e.clientY};draw3d()});canvases.cloud.addEventListener('pointerup',()=>state.drag=null);canvases.cloud.addEventListener('pointercancel',()=>state.drag=null);canvases.cloud.addEventListener('wheel',e=>{e.preventDefault();state.zoom=Math.max(.35,Math.min(4,state.zoom*(e.deltaY>0?.9:1.1)));draw3d()},{passive:false});
+  new ResizeObserver(drawAll).observe(document.body);drawAll();
+})();
+</script>
+</body>
+</html>

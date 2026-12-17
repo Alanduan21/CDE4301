@@ -219,7 +219,7 @@
       This section turns them into a research question and objectives that guide the requirements, sensor choice and tests.</p>
     <p><strong>Research question:</strong> How do vessel geometry, mounting and water exposure affect CTLRR-540 obstacle detection and localization?</p>
     <p>Semester 1 produced the concept, sourced radar, interface and LiDAR/camera pilot.
-      Semester 2 will integrate and test one or two radars, subject to access.</p>
+      The live receiver now has three configured radar source IPs; Semester 2 will validate simultaneous operation and test the available radar units, subject to access.</p>
     <h3>Project objectives</h3>
     <p>The research question states the overall problem to investigate.
       These objectives divide it into concrete sensing, configuration, fusion and timing tasks.</p>
@@ -349,22 +349,22 @@
     <p>Sections 2 and 3 define the requirements and selected sensor.
       This section explains how the radar, host software, vessel configuration and display fit into one proposed system.</p>
     <p>The proposed chain is radar Ethernet acquisition → packet/frame decoding → coordinate transformation → point clustering and temporal association → vessel-centric display/logging.
-      Single-radar UDP reception, vendor-frame parsing, point decoding, XYZ reconstruction, a three-view diagnostic display and CSV logging are now implemented.
-      Multi-radar processing, online clustering, camera fusion, vessel-centric UI integration and Jetson deployment remain planned.
-      The first radar result is preliminary and does not establish validated maritime performance.</p>
+      The Python viewer now accepts multiple radar source IPs, decodes points, reconstructs XYZ, displays and records named point-cloud captures, and records USB-camera video with per-frame host timestamps.
+      The three configured radar IPs are 192.168.195.221, 192.168.195.22 and 192.168.195.23. Multi-radar display and recording are implemented in software, but simultaneous operation of all three radars has not yet been validated.
+      Sensor-pose transformation, live clustering, camera-to-radar association, vessel-centric UI integration and Jetson deployment remain planned.</p>
     <figure class="architecture-figure">
       <svg viewBox="0 0 760 500" role="img" aria-labelledby="sysTitle sysDesc" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
         <title id="sysTitle">Current and planned maritime proximity-sensing system architecture</title>
-        <desc id="sysDesc">One CTLRR-540 currently streams vendor detection points to a Windows receiver and diagnostic viewer with CSV logging. A second radar, integrated perception processing, camera fusion, vessel-centred interface and Jetson deployment are planned.</desc>
+        <desc id="sysDesc">The Windows receiver supports three configured CTLRR-540 source IPs and records point-cloud CSV plus synchronized USB-camera video. Simultaneous three-radar hardware validation, sensor-pose transformation, live clustering, camera association, vessel-centred interface and Jetson deployment remain future work.</desc>
         <defs><marker id="sysArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#526579"/></marker></defs>
         <rect x="25" y="12" width="710" height="110" rx="12" fill="#f6f9fc" stroke="#c6d2df"/>
         <text x="42" y="33" font-size="12" font-weight="700" fill="#40566d">SENSING SUBSYSTEM</text>
         <rect x="62" y="48" width="285" height="56" rx="9" fill="#eaf0f7" stroke="#8da1b8"/>
         <text x="204" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#203247">CTLRR-540 Radar 1</text>
-        <text x="204" y="88" text-anchor="middle" font-size="11" fill="#40566d">Single-radar UDP data acquired</text>
+        <text x="204" y="88" text-anchor="middle" font-size="11" fill="#40566d">IP 192.168.195.221</text>
         <rect x="413" y="48" width="285" height="56" rx="9" fill="#fff2df" stroke="#d6a45f" stroke-dasharray="5 3"/>
-        <text x="555" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#754710">CTLRR-540 Radar 2</text>
-        <text x="555" y="88" text-anchor="middle" font-size="11" fill="#754710">Proposed multi-radar extension</text>
+        <text x="555" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#754710">CTLRR-540 Radars 2 and 3</text>
+        <text x="555" y="88" text-anchor="middle" font-size="11" fill="#754710">192.168.195.22 · 192.168.195.23</text>
         <path d="M204 104 V142 H380 V158" fill="none" stroke="#526579" stroke-width="1.6" marker-end="url(#sysArrow)"/>
         <path d="M555 104 V142 H380" fill="none" stroke="#b98236" stroke-width="1.6" stroke-dasharray="5 4"/>
         <rect x="165" y="160" width="430" height="58" rx="9" fill="#e4f5ef" stroke="#72ad9b"/>
@@ -372,9 +372,9 @@
         <text x="380" y="201" text-anchor="middle" font-size="11" fill="#285e52">Media converter · Ethernet switch · UDP multicast</text>
         <path d="M380 218 V238" fill="none" stroke="#526579" stroke-width="1.6" marker-end="url(#sysArrow)"/>
         <rect x="165" y="240" width="430" height="72" rx="9" fill="#e4f5ef" stroke="#72ad9b"/>
-        <text x="380" y="262" text-anchor="middle" font-size="14" font-weight="700" fill="#174e42">Single-Radar Live Processing · Windows PC</text>
-        <text x="380" y="281" text-anchor="middle" font-size="11" fill="#285e52">Frame assembly · Detection decoding · XYZ reconstruction</text>
-        <text x="380" y="298" text-anchor="middle" font-size="11" fill="#285e52">Header/tail frame-ID validation remains provisional</text>
+        <text x="380" y="262" text-anchor="middle" font-size="14" font-weight="700" fill="#174e42">Multi-Source Live Processing · Windows PC</text>
+        <text x="380" y="281" text-anchor="middle" font-size="11" fill="#285e52">Source-aware frame assembly · Point decoding · XYZ reconstruction</text>
+        <text x="380" y="298" text-anchor="middle" font-size="11" fill="#285e52">CSV + timestamped camera recording · frame validation provisional</text>
         <path d="M380 312 V330 H205 V346 M380 330 H555 V346" fill="none" stroke="#526579" stroke-width="1.6" marker-end="url(#sysArrow)"/>
         <rect x="62" y="348" width="285" height="55" rx="9" fill="#eaf0f7" stroke="#8da1b8"/>
         <text x="204" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#203247">Live Diagnostic Viewer</text>
@@ -384,7 +384,7 @@
         <text x="555" y="388" text-anchor="middle" font-size="11" fill="#40566d">Frame · Host time · XYZ · Validity flag</text>
         <rect x="105" y="422" width="550" height="56" rx="9" fill="#fff2df" stroke="#d6a45f" stroke-dasharray="5 3"/>
         <text x="380" y="445" text-anchor="middle" font-size="13" font-weight="700" fill="#754710">Planned Integration</text>
-        <text x="380" y="464" text-anchor="middle" font-size="11" fill="#754710">Online clustering · Camera association · Vessel-centric UI · Jetson AGX Xavier</text>
+        <text x="380" y="464" text-anchor="middle" font-size="11" fill="#754710">Pose transforms · Live clustering · Camera association · Vessel UI · Jetson</text>
         <path d="M204 403 V420" fill="none" stroke="#b98236" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#sysArrow)"/>
         <path d="M555 403 V420" fill="none" stroke="#b98236" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#sysArrow)"/>
       </svg>
@@ -395,12 +395,12 @@
   <div id="detection">
     <h3>4.1 Detection and Object Characterization Pipeline</h3>
     <p>Section 4 introduces the system as a whole.
-      This subsection describes the implemented single-radar stage: receiving vendor detection messages, decoding point fields and reconstructing XYZ coordinates.</p>
+      This subsection describes the implemented source-aware receiver: receiving vendor detection messages from configured radar IPs, decoding point fields and reconstructing XYZ coordinates.</p>
     <p><code>0x11 RAW_TARGET_DATA</code> contains post-DSP detection points, not raw ADC/IQ samples.
-      The live visualizer currently decodes this point stream; it does not decode <code>0x21 TRACK_TARGET_DATA</code>, run vendor tracking or perform DBSCAN.</p>
+      The live visualizer decodes this point stream; it does not decode <code>0x21 TRACK_TARGET_DATA</code>, run vendor tracking or perform live DBSCAN. A separate offline DBSCAN implementation is being evaluated on saved recordings.</p>
     <p>The visualizer uses 72-byte point records and reconstructs XYZ from range, azimuth and elevation.
       The angles are interpreted as radians, with X lateral, Y forward and Z vertical; verify this mapping against surveyed targets before treating the display as calibrated physical coordinates.</p>
-    <p>Compare basic clustering with DBSCAN, then test temporal association and radial velocity.
+    <p>An initial DBSCAN pass has been run offline on saved points; validate its clusters against labeled scenes before testing temporal association and radial velocity.
       Report position and cluster extent; do not treat sparse extent as physical size.
       Warning zones remain configurable research logic, not operational safety thresholds.</p>
     <figure class="architecture-figure">
@@ -476,7 +476,7 @@
     <p>Calibrate each node's six-degree-of-freedom vessel-frame pose and transform detections before associating tracks.</p>
     <p>The manual recommends a 300–700 mm installation height (320–360 mm preferred), near-zero yaw/roll, a 90° pitch reference and a uniform non-metallic cover clear of conductive material in the field of view.
       These automotive-context recommendations are starting constraints; marine radome, hull and spray effects require assessment <a href="#ref-5">[5]</a>.</p>
-    <p>Camera use is staged: first synchronize and record video as an observation reference for labeling target visibility and checking radar associations.
+    <p>Camera use is staged: synchronized USB-camera video recording with per-frame host timestamps is implemented as an observation reference for labeling target visibility and checking radar associations.
       If schedule permits, implement object-level fusion by associating radar tracks with camera image regions using calibrated time and sensor geometry.
       Radar contributes range and radial motion; the camera contributes visual context.
       No pixel-level or safety-critical fusion claim is made.</p>
@@ -495,26 +495,26 @@
   <div id="comms">
     <h3>4.3 Communications Architecture</h3>
     <p>The processing and placement sections define what data the system uses.
-      This subsection describes the implemented single-radar UDP receiver and the network work remaining for the full system.</p>
+      This subsection describes the implemented source-aware UDP receiver and the network work remaining for the full system.</p>
     <p>The live Python receiver subscribes to UDP multicast group 224.0.2.6 on destination port 51277.
       It binds the UDP socket to 0.0.0.0:51277, then joins the multicast group through the selected host network interface.</p>
     <p>The wildcard bind accepts traffic addressed to the host on that port; it does not select the network adapter.
       The selected interface determines which network receives the multicast subscription.</p>
-    <p>Single-radar reception has been demonstrated on the Windows development PC through the compatible automotive-Ethernet interface.
-      A shared-switch, two-radar path and Jetson deployment remain proposed and require validation.</p>
+    <p>Single-radar reception has been demonstrated on the Windows development PC through the compatible automotive-Ethernet interface, and the viewer can identify multiple sender IPs.
+      Simultaneous operation of the three configured radars through a shared switch, plus Jetson deployment, still requires validation.</p>
     <figure class="architecture-figure">
       <svg viewBox="0 0 760 435" role="img" aria-labelledby="netTitle netDesc" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
         <title id="netTitle">Radar Ethernet and UDP multicast communication architecture</title>
-        <desc id="netDesc">The verified single-radar path passes through a 100BASE-T1 media converter to a host Ethernet interface and UDP multicast receiver. A second radar and shared-switch topology are proposed.</desc>
+        <desc id="netDesc">The Windows receiver supports three configured radar source IPs. The shown 100BASE-T1 links and shared-switch topology for simultaneous multi-radar operation remain to be validated.</desc>
         <defs>
           <marker id="netArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#526579"/></marker>
         </defs>
         <rect x="35" y="18" width="300" height="62" rx="9" fill="#eaf0f7" stroke="#8da1b8"/>
         <text x="185" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#203247">CTLRR-540 Radar 1</text>
-        <text x="185" y="62" text-anchor="middle" font-size="11" fill="#40566d">Single-radar reception demonstrated</text>
+        <text x="185" y="62" text-anchor="middle" font-size="11" fill="#40566d">Radar 1 · 192.168.195.221</text>
         <rect x="425" y="18" width="300" height="62" rx="9" fill="#fff2df" stroke="#d6a45f" stroke-dasharray="5 3"/>
-        <text x="575" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#754710">CTLRR-540 Radar 2</text>
-        <text x="575" y="62" text-anchor="middle" font-size="11" fill="#754710">Second sensor proposed</text>
+        <text x="575" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#754710">CTLRR-540 Radars 2 and 3</text>
+        <text x="575" y="62" text-anchor="middle" font-size="11" fill="#754710">192.168.195.22 · 192.168.195.23</text>
         <path d="M185 80 V116" fill="none" stroke="#526579" stroke-width="1.8" marker-end="url(#netArrow)"/>
         <path d="M575 80 V96 H650 V116" fill="none" stroke="#b27a2e" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#netArrow)"/>
         <rect x="35" y="118" width="300" height="60" rx="9" fill="#e4f5ef" stroke="#72ad9b"/>
@@ -522,7 +522,7 @@
         <text x="185" y="162" text-anchor="middle" font-size="11" fill="#285e52">Radar 1 link · demonstrated</text>
         <rect x="425" y="118" width="300" height="60" rx="9" fill="#fff2df" stroke="#d6a45f" stroke-dasharray="5 3"/>
         <text x="575" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#754710">Media Converter 2</text>
-        <text x="575" y="162" text-anchor="middle" font-size="11" fill="#754710">Second link · proposed</text>
+        <text x="575" y="162" text-anchor="middle" font-size="11" fill="#754710">Additional links · proposed</text>
         <path d="M575 178 V202 H510 V226" fill="none" stroke="#b27a2e" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#netArrow)"/>
         <rect x="205" y="228" width="350" height="56" rx="9" fill="#fff2df" stroke="#d6a45f" stroke-dasharray="5 3"/>
         <text x="380" y="251" text-anchor="middle" font-size="14" font-weight="700" fill="#754710">Shared Ethernet Switch</text>
@@ -605,6 +605,13 @@
   <figure class="architecture-figure">
     <iframe src="./simulations/maritime_proximity_ui_3d_v07.html" title="Conceptual maritime proximity interface simulation" width="100%" height="700" style="border:1px solid #d7e0e8;border-radius:12px" loading="lazy" allowfullscreen></iframe>
     <figcaption>Figure 6. Synthetic vessel-centric interface concept.</figcaption>
+  </figure>
+  <h4>Radar Point Cloud Viewer</h4>
+  <p>The point-cloud viewer adds top, side, front and draggable 3D views, along with CSV/JSON recording export for later per-frame analysis. Open a decoded CSV/JSON recording to inspect it, or connect a local decoder over WebSocket using the frame format shown in the viewer. The browser does not decode radar UDP packets directly.</p>
+  <p>The separate Python live viewer receives the three configured radar sources (192.168.195.221, 192.168.195.22 and 192.168.195.23), colors sources separately, records radar CSV and USB-camera video, and replays saved radar frames. Multi-radar coordinates remain sensor-local until sensor poses are measured and transformed; the camera clip is not displayed during CSV replay.</p>
+  <figure class="architecture-figure">
+    <iframe src="./simulations/radar_point_cloud_viewer.html" title="Radar point cloud viewer with draggable 3D view and frame recording" width="100%" height="940" style="border:1px solid #d7e0e8;border-radius:12px" loading="lazy"></iframe>
+    <figcaption>Figure 7. Radar point-cloud viewer. Recordings preserve per-frame XYZ points for offline clustering; coordinate calibration remains subject to validation.</figcaption>
   </figure>
   </div>
 
@@ -689,16 +696,16 @@
 
   <div id="radar-progress">
     <h3>5.4 Radar Performance Progress</h3>
-    <p>Single-radar bring-up has progressed to live UDP reception, vendor-frame reconstruction, detection-point decoding, three-view display and CSV logging.
-      This is the first implemented path from the CTLRR-540 stream to a visible and recorded result.</p>
+    <p>Radar software has progressed to source-aware UDP reception, vendor-frame reconstruction, point decoding, draggable 3D and XY/YZ/XZ views, named CSV recording/replay and timestamped USB-camera recording.
+      The configured source IPs are 192.168.195.221, 192.168.195.22 and 192.168.195.23. The receiver can distinguish radar senders, while simultaneous three-radar hardware operation and shared-frame calibration still require validation.</p>
     <table>
       <thead><tr><th>Function</th><th>Current implementation</th><th>Evidence and limitation</th></tr></thead>
       <tbody>
-        <tr><td>Live acquisition</td><td>Python receiver binds UDP port 51277 and joins group 224.0.2.6 through the configured network interface.</td><td>One-radar data are received; two-radar acquisition and integrated vessel processing remain future work.</td></tr>
+        <tr><td>Live acquisition</td><td>Python receiver binds UDP port 51277, joins group 224.0.2.6 and identifies source IPs. Configured radars are 192.168.195.221, 192.168.195.22 and 192.168.195.23.</td><td>The viewer can accept/filter multiple senders and color them separately. Simultaneous operation of all three radars has not yet been hardware-validated; coordinates remain sensor-local.</td></tr>
         <tr><td>Frame assembly</td><td>Processes 0x10 frame headers, 0x11 point packets and 0x1F frame tails; checks declared point and packet counts.</td><td>Some frames have matching counts but mismatched header/tail frame IDs. They are flagged provisional (frame_valid=0); tail-ID semantics require vendor confirmation.</td></tr>
         <tr><td>Point decoding and coordinates</td><td>Reads 72-byte records and reconstructs XYZ from range, azimuth and elevation, interpreting angles as radians.</td><td>Coordinate axes and scale still require comparison with surveyed targets before reporting localization accuracy.</td></tr>
-        <tr><td>Live visualization and logging</td><td>Displays XY, YZ and XZ views with 250 ms accumulation and writes decoded detections to CSV.</td><td>Provides diagnostic evidence of a live stream; it is not an object tracker or a vessel-centric warning display.</td></tr>
-        <tr><td>Object processing</td><td>Not implemented in the live visualizer.</td><td>No DBSCAN, persistent tracking, or object-size and distance estimation is currently integrated.</td></tr>
+        <tr><td>Live visualization and logging</td><td>Draggable 3D and XY, YZ and XZ views; named radar CSV capture/replay; optional USB-camera video with per-frame host timestamps.</td><td>Camera device selection and simultaneous multi-radar operation still need hardware checks. Camera video is recorded alongside radar data but is not shown during CSV replay.</td></tr>
+        <tr><td>Object processing</td><td>Offline DBSCAN is available on a separate development branch; it processes each source/frame independently. Live DBSCAN and persistent tracking are not integrated.</td><td>An exploratory XY pass on 151,463 saved points produced 13,619 clusters across 1,575 source/frame groups at eps=0.6 m and min_samples=3. Every group was marked provisional (frame_valid=0); these counts are not validated object detections.</td></tr>
       </tbody>
     </table>
     <h4>Vendor SDK field benchmark</h4>
@@ -767,7 +774,7 @@
       <tr><td>1. Initial-result repeatability</td><td>Repeat the first CTLRR-540 target/setup, documenting target, geometry, pose, settings and output type</td><td>Repeat the same measurement under unchanged conditions; retain network packets and decoded outputs, then compare the observed result across runs</td><td>If the first setup cannot be reconstructed, establish a surveyed baseline and identify it as a new test. Do not infer repeatability from one run.</td></tr>
       <tr><td>2. Range/angle baseline</td><td>Box at 1, 3, 5 and 10 m; azimuth 0° and ±30°; five repeats per cell</td><td>Survey target pose; use fixed radar settings; record point and track streams plus synchronized video</td><td>Report detection and localization by cell; revise range claims if results do not support 10 m.</td></tr>
       <tr><td>3. Water interference</td><td>Dry, water across LOS, direct sensor-window wetting; five repeats per condition</td><td>Fix target at 3 m; measure applied water volume/rate and duration; randomize condition order where practical; log radar/LiDAR/video concurrently</td><td>Only claim condition effects if capture timing and water exposure are documented.</td></tr>
-      <tr><td>4. Two-radar integration</td><td>Single-node baseline vs two nodes at calibrated poses; overlap and blind-sector targets</td><td>Repeat matched target placements; log each node independently and in fused vessel frame</td><td>Compare coverage, duplicates, packet loss and processing latency.</td></tr>
+      <tr><td>4. Multi-radar integration</td><td>Single-node baseline vs simultaneous available radar nodes at calibrated poses; overlap and blind-sector targets</td><td>Repeat matched target placements; log each source independently, then transform to a shared vessel frame when poses are measured</td><td>Compare coverage, duplicates, packet loss and processing latency.</td></tr>
       <tr><td>5. Target-size boundary</td><td>Partner-selected hazards with measured dimensions/material; include 30 cm box as baseline; test range and aspect</td><td>Hold mounting and radar settings fixed; record repeated detections, dropouts, cluster extent and surveyed target pose for each size/condition</td><td>State the smallest tested target meeting the agreed detection repeatability criterion and the conditions where it passed.</td></tr>
       <tr><td>6. End-to-end latency</td><td>One radar, then two; static and moving target if safe and feasible</td><td>Timestamp packet receipt, decode, processing, association and display; record frame gaps, backlog and CPU/network load</td><td>Report stage and end-to-end distributions; separate host pipeline delay from unmeasured sensor-internal delay.</td></tr>
       <tr><td>7. Vessel configuration</td><td>Sea Joey first, smaller USV if geometry and mounts become available</td><td>Generate candidate layouts from vessel drawing and task zones; survey target positions through required coverage cells</td><td>Report recommended count and poses only after partner acceptance of zone, mounting feasibility and coverage criterion.</td></tr>
@@ -782,7 +789,7 @@
     <p>For each run, record target type and pose, radar-target distance, spray source and location, application duration and measured volume or flow, sensor-cover state, background condition and synchronized video. Include a dry baseline before and after wet runs to identify drift.</p>
     <p>With post-DSP point/track output, the measurable outcome is detection degradation under a defined exposure: availability, range/bearing error, track continuity and unmatched returns. A true attenuation estimate requires calibrated signal level or raw radar data, controlled path conditions and a known reference target; request those capabilities from RUDA before making that claim.</p>
     <p><strong>Latency:</strong> timestamp packet receipt, completed decode, coordinate conversion, clustering/tracking, optional camera association and UI update with a monotonic host clock.
-      Report each stage and host pipeline delay from packet receipt to display (median, 95th percentile, maximum), along with frame cadence, backlog and packet loss for one and two radars.
+      Report each stage and host pipeline delay from packet receipt to display (median, 95th percentile, maximum), along with frame cadence, backlog and packet loss for one radar and the available multi-radar configuration.
       Call this sensor-to-screen latency only if vendor timestamp semantics and clock synchronization are verified; otherwise sensor-internal processing time is unknown.
       The 50 ms vendor frame interval describes nominal output cadence, not latency or a proven safety budget.</p>
     <h3 id="actions">6.2 Risk Controls and Completion Evidence</h3>
@@ -796,7 +803,7 @@
         <tr><td>Water exposure or spray is not repeatable</td><td>Fix target and range, measure water volume or flow and duration, repeat conditions, and randomize their order where practical. Describe the test as spray or wetting, not wave simulation.</td><td>Document exposure and dry baselines; report detection availability, errors, track continuity and unmatched returns. Do not claim RF attenuation without calibrated signal or raw-data evidence.</td></tr>
         <tr><td>Vessel or sea-trial access is unavailable</td><td>Prioritize controlled bench and range tests; keep Sea Joey trials conditional on access. Use the smaller USV only if its geometry and mounting data are available.</td><td>Provide a partner-reviewed vessel layout with mounting constraints, monitored zone, sensor count and poses, coverage map and field comparison. Without vessel data, label the result a parametric method demonstration.</td></tr>
         <tr><td>Target size or warning thresholds remain undefined</td><td>Agree target classes and warning logic with ST Engineering before final evaluation. Keep cluster extent separate from physical dimensions and safe operating limits.</td><td>Report repeatable detection results by measured target, range, aspect and exposure; retain misses and state the smallest target that met the agreed criterion.</td></tr>
-        <tr><td>Dual-radar integration or latency testing is incomplete</td><td>Report the validated single-radar baseline and identify dual-radar work as incomplete.</td><td>For available configurations, report packet-to-display latency distributions, cadence, backlog and packet loss. State that sensor-internal delay is unknown unless independently verified.</td></tr>
+        <tr><td>Multi-radar integration or latency testing is incomplete</td><td>Report the validated single-radar baseline and identify simultaneous multi-radar work as incomplete until tested.</td><td>For available configurations, report packet-to-display latency distributions, cadence, backlog and packet loss. State that sensor-internal delay is unknown unless independently verified.</td></tr>
         <tr><td>Reproduction of results</td><td>Keep test settings and exclusions with each run.</td><td>Archive configuration files, radar logs, target survey, conditions, processing parameters and exclusions so the analysis can be repeated.</td></tr>
       </tbody>
     </table>
